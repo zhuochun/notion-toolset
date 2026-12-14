@@ -70,8 +70,11 @@ requests are separate from the Notion client.
 | `upload` / `exporter` | Discover changed files in a Git worktree; compare local/base/Notion, then perform selected mode | Per-file failures continue and produce a final error. Replacement is not atomic; see below |
 | `llm` / `llm` | Read direct page, chain IDs, or database; render plain text; filter by configured byte-length bounds; invoke LLM and append results | Per-page worker failures are logged; Run returns the scan error. Group mode propagates completion/write errors. A missing chain file is logged and treated as no input |
 
-Journal queries use one API result page. A limit counts future dates
+Existing journal title queries use one API result page. A limit counts future dates
 considered, not successful creations; skipped existing entries do not extend it.
+With [`relationName`](configuration.md#journals) configured, related journals are
+looked up before creation. A lookup error is logged as a create failure for that
+date or week, and later entries continue.
 Flashback requires an oldest timestamp sufficiently in the past to make the
 random hour bound positive; invalid bounds retain the existing panic behavior.
 

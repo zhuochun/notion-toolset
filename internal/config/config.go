@@ -21,6 +21,7 @@ type Config struct {
 
 type DailyJournalConfig struct {
 	DatabaseID     string `yaml:"databaseID"`
+	RelationName   string `yaml:"relationName"`
 	Limit          int    `yaml:"limit"`
 	PageQuery      string `yaml:"pageQuery"`
 	PageProperties string `yaml:"pageProperties"`
@@ -28,6 +29,7 @@ type DailyJournalConfig struct {
 
 type WeeklyJournalConfig struct {
 	DatabaseID     string `yaml:"databaseID"`
+	RelationName   string `yaml:"relationName"`
 	Limit          int    `yaml:"limit"`
 	PageQuery      string `yaml:"pageQuery"`
 	PageProperties string `yaml:"pageProperties"`
