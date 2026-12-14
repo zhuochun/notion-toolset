@@ -2,7 +2,6 @@ package journal
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"log"
 	"time"
@@ -39,16 +38,26 @@ func (d *WeeklyJournal) Run() error {
 		d.logger().Printf("Pages found: %v", pages)
 	}
 
+	creator := journalPageCreator{client: d.Client, databaseID: d.DatabaseID, relationName: d.RelationName}
 	for i := 0; i < d.Limit; i++ {
 		tCursor = d.NextMonday(tCursor)
 		tSunday := tCursor.AddDate(0, 0, 6)
-		title := tCursor.Format(notionops.DateLayout) + "/" + tSunday.Format(notionops.DateLayout)
+		title := weeklyTitle(tCursor, tSunday)
 
 		if pages[title] {
 			continue
 		}
 
-		page, err := d.CreatePage(title, tCursor, tSunday)
+		dailyTitles := make([]string, 7)
+		for day := range dailyTitles {
+			dailyTitles[day] = tCursor.AddDate(0, 0, day).Format(notionops.DateLayout)
+		}
+		page, err := creator.createPage(d.PageProperties, notionops.PageBuilder{
+			Title:      title,
+			Date:       tCursor.Format(notionops.DateLayout),
+			DateEnd:    tSunday.Format(notionops.DateLayout),
+			DatabaseID: d.DatabaseID,
+		}, dailyTitles, d.DebugMode, d.logger())
 		if err != nil {
 			d.logger().Printf("Create Page `%v` met Error: %v", title, err)
 			continue
@@ -96,31 +105,8 @@ func (d *WeeklyJournal) GetPages(tCursor time.Time) (map[string]bool, error) {
 	return pages, nil
 }
 
-func (d *WeeklyJournal) CreatePage(title string, date, dateEnd time.Time) (notion.Page, error) {
-	propData, err := notionops.Tmpl("CreatePage Properties", d.PageProperties, notionops.PageBuilder{
-		Title:      title,
-		Date:       date.Format(notionops.DateLayout),
-		DateEnd:    dateEnd.Format(notionops.DateLayout),
-		DatabaseID: d.DatabaseID,
-	})
-	if err != nil {
-		return notion.Page{}, err
-	}
-
-	props := &notion.DatabasePageProperties{}
-	if err := json.Unmarshal(propData, props); err != nil {
-		return notion.Page{}, fmt.Errorf("unmarshal Page properties: %w", err)
-	}
-
-	if d.DebugMode {
-		d.logger().Printf("Page properties: %+v", props)
-	}
-
-	return d.Client.CreatePage(context.TODO(), notion.CreatePageParams{
-		ParentType:             notion.ParentTypeDatabase,
-		ParentID:               d.DatabaseID,
-		DatabasePageProperties: props,
-	})
+func weeklyTitle(monday, sunday time.Time) string {
+	return monday.Format(notionops.DateLayout) + "/" + sunday.Format(notionops.DateLayout)
 }
 
 func (d *WeeklyJournal) logger() *log.Logger {
