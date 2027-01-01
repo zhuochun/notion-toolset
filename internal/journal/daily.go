@@ -2,7 +2,6 @@ package journal
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"log"
 	"time"
@@ -39,6 +38,7 @@ func (d *DailyJournal) Run() error {
 		d.logger().Printf("Pages found: %v", pages)
 	}
 
+	creator := journalPageCreator{client: d.Client, databaseID: d.DatabaseID, relationName: d.RelationName}
 	for i := 0; i < d.Limit; i++ {
 		tCursor = tCursor.AddDate(0, 0, 1)
 		title := tCursor.Format(notionops.DateLayout)
@@ -47,7 +47,11 @@ func (d *DailyJournal) Run() error {
 			continue
 		}
 
-		page, err := d.CreatePage(title)
+		daysSinceMonday := (int(tCursor.Weekday()) + 6) % 7
+		monday := tCursor.AddDate(0, 0, -daysSinceMonday)
+		page, err := creator.createPage(d.PageProperties, notionops.PageBuilder{
+			Title: title, Date: title, DatabaseID: d.DatabaseID,
+		}, []string{weeklyTitle(monday, monday.AddDate(0, 0, 6))}, d.DebugMode, d.logger())
 		if err != nil {
 			d.logger().Printf("Create Page `%v` met Error: %v", title, err)
 			continue
@@ -85,32 +89,6 @@ func (d *DailyJournal) GetPages(tCursor time.Time) (map[string]bool, error) {
 		pages[title] = true
 	}
 	return pages, nil
-}
-
-func (d *DailyJournal) CreatePage(title string) (notion.Page, error) {
-	propData, err := notionops.Tmpl("CreatePage Properties", d.PageProperties, notionops.PageBuilder{
-		Title:      title,
-		Date:       title,
-		DatabaseID: d.DatabaseID,
-	})
-	if err != nil {
-		return notion.Page{}, err
-	}
-
-	props := &notion.DatabasePageProperties{}
-	if err := json.Unmarshal(propData, props); err != nil {
-		return notion.Page{}, fmt.Errorf("unmarshal Page properties: %w", err)
-	}
-
-	if d.DebugMode {
-		d.logger().Printf("Page properties: %+v", props)
-	}
-
-	return d.Client.CreatePage(context.TODO(), notion.CreatePageParams{
-		ParentType:             notion.ParentTypeDatabase,
-		ParentID:               d.DatabaseID,
-		DatabasePageProperties: props,
-	})
 }
 
 func (d *DailyJournal) logger() *log.Logger {

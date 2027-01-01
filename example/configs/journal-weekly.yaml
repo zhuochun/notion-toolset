@@ -1,5 +1,6 @@
 weeklyJournal:
   databaseID: aaaabbbbccccddddeeee # Specify your journal databaseID
+  # relationName: "Daily Journal" # Existing relation to the daily journal database
   limit: 9 # Number of journals to create each time from the current date
   pageQuery: >
     {

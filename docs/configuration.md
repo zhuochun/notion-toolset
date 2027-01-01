@@ -34,6 +34,7 @@ Both `dailyJournal` and `weeklyJournal` accept these fields. See
 | Field | Meaning/default |
 | --- | --- |
 | `databaseID` | Target database; empty is passed through and normally fails on API access |
+| `relationName` | Optional existing Notion relation property name for linking daily and weekly journals during creation |
 | `limit` | Future dates/weeks considered; default 0 creates nothing, but the existing-page query still runs |
 | `pageQuery` | Optional JSON query template using `.Date` for today's local date; empty means unfiltered query |
 | `pageProperties` | JSON database properties template used for each creation; must be valid when a page is created |
@@ -41,6 +42,26 @@ Both `dailyJournal` and `weeklyJournal` accept these fields. See
 There is no blanket required-field check in journal Validate. Page template fields
 are `.Title`, `.Date`, `.DateEnd` (weekly only), and `.DatabaseID`. Daily title/date
 is `YYYY-MM-DD`; weekly title is `YYYY-MM-DD/YYYY-MM-DD`, Monday through Sunday.
+
+Set `relationName` in each journal's YAML to the property name shown in Notion.
+For example, for databases with `周回顾` on daily entries and `每日回顾` on weekly entries:
+
+```yaml
+dailyJournal:
+  relationName: "周回顾"
+weeklyJournal:
+  relationName: "每日回顾"
+```
+
+The property determines which database to search. New daily entries link to the
+weekly title for their date, and new weekly entries link to available daily titles
+for Monday through Sunday. Notion fills the reciprocal field for two-way relations.
+With both commands configured, the command that creates an entry second can link
+it to the existing entry. Share both databases with the Notion integration.
+
+Entries are created even if no title matches. For duplicate titles, the oldest
+matching page is used. An explicit value for the property in `pageProperties` takes
+precedence. Existing entries are skipped during creation as usual.
 
 ## Flashback
 
